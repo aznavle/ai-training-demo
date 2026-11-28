@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>오늘 뭐 먹지? - 점심 메뉴 추천</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --text:#1f2937; --muted:#6b7280;
+    --primary:#ff6b35; --primary2:#ff9f1c; --line:#e5e7eb; --chip:#fff4ee;
+    --shadow:0 14px 40px rgba(31,41,55,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:linear-gradient(135deg,#fff7f2,#f4f7ff);color:var(--text);min-height:100vh}
+  .wrap{max-width:1100px;margin:0 auto;padding:28px 18px 50px}
+  .hero{display:grid;grid-template-columns:1.4fr .6fr;gap:18px;align-items:stretch;margin-bottom:20px}
+  .hero-main,.hero-side,.panel{background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.65);box-shadow:var(--shadow);border-radius:24px}
+  .hero-main{padding:30px}
+  .hero-side{padding:24px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:linear-gradient(160deg,#fff,#fff3e9)}
+  h1{margin:0 0 8px;font-size:clamp(30px,6vw,52px);line-height:1.05}
+  .sub{color:var(--muted);font-size:16px;margin:0 0 22px}
+  .emoji{font-size:62px;filter:drop-shadow(0 8px 15px rgba(0,0,0,.12))}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .panel{padding:22px}
+  .panel h2{margin:0 0 14px;font-size:20px}
+  .filters{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  select{width:100%;padding:12px 13px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:15px;outline:none}
+  select:focus{border-color:var(--primary)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  button{border:0;border-radius:14px;padding:12px 18px;font-weight:700;cursor:pointer;transition:.2s transform,.2s box-shadow,.2s opacity;font-size:15px}
+  button:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(0,0,0,.08)}
+  .primary{background:linear-gradient(135deg,var(--primary),var(--primary2));color:#fff;flex:1;min-width:180px}
+  .ghost{background:#fff;border:1px solid var(--line);color:var(--text)}
+  .result{display:none;align-items:center;gap:16px;padding:18px;border:1px solid #ffe0d2;background:linear-gradient(135deg,#fff8f4,#fff);border-radius:18px;margin-top:16px}
+  .result.show{display:flex;animation:pop .35s ease}
+  @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+  .result-icon{font-size:54px}
+  .result h3{margin:0 0 5px;font-size:24px}
+  .meta{color:var(--muted);font-size:14px}
+  .tag{display:inline-block;margin-top:8px;margin-right:6px;padding:5px 9px;border-radius:999px;background:var(--chip);color:#b84717;font-size:12px;font-weight:700}
+  .list{display:grid;gap:10px;max-height:310px;overflow:auto;padding-right:4px}
+  .item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:#fff}
+  .item-title{font-weight:700}
+  .item-small{font-size:12px;color:var(--muted);margin-top:3px}
+  .fav{background:#fff3f0;color:#e4572e;padding:8px 10px}
+  .empty{color:var(--muted);font-size:14px;padding:12px 0}
+  .tips{margin-top:18px;padding:14px 16px;border-radius:14px;background:#f8fafc;color:#475569;font-size:14px}
+  .footer{margin-top:18px;text-align:center;color:#9ca3af;font-size:12px}
+  @media(max-width:780px){
+    .hero,.grid{grid-template-columns:1fr}.hero-side{display:none}.filters{grid-template-columns:1fr}.panel{padding:18px}.hero-main{padding:24px}.result{align-items:flex-start}.actions{flex-direction:column}.primary,.ghost{width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-main">
+      <h1>오늘 뭐 먹지? 🍽️</h1>
+      <p class="sub">고민은 줄이고, 점심 만족도는 올리는 랜덤 메뉴 추천기</p>
+      <div class="filters">
+        <div><label>종류</label><select id="category"><option value="all">전체</option><option>한식</option><option>중식</option><option>일식</option><option>양식</option><option>분식</option><option>아시안</option></select></div>
+        <div><label>가격대</label><select id="price"><option value="all">전체</option><option value="low">1만원 이하</option><option value="mid">1~1.5만원</option><option value="high">1.5만원 이상</option></select></div>
+        <div><label>매운맛</label><select id="spicy"><option value="all">상관없음</option><option value="mild">안 매운 것</option><option value="medium">적당히</option><option value="hot">매운 것</option></select></div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="pickBtn">🎲 오늘의 점심 추천</button>
+        <button class="ghost" id="resetBtn">필터 초기화</button>
+      </div>
+      <div class="result" id="result">
+        <div class="result-icon" id="resultIcon">🍜</div>
+        <div>
+          <h3 id="resultName">메뉴명</h3>
+          <div class="meta" id="resultDesc"></div>
+          <div id="tags"></div>
+          <div class="actions" style="margin-top:12px">
+            <button class="ghost" id="againBtn">다시 추천</button>
+            <button class="fav" id="favBtn">♡ 즐겨찾기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hero-side"><div class="emoji">🥘</div><h2>점심 선택 장애 해결!</h2><p class="sub" style="margin:6px 0 0">외부 API 없이 브라우저에서 바로 실행됩니다.</p></div>
+  </section>
+
+  <section class="grid">
+    <div class="panel"><h2>⭐ 즐겨찾기</h2><div class="list" id="favorites"></div></div>
+    <div class="panel"><h2>🕘 최근 추천</h2><div class="list" id="history"></div></div>
+  </section>
+
+  <div class="tips">💡 팁: 마음에 안 들면 계속 다시 추천해보세요. 즐겨찾기와 최근 추천은 이 브라우저에 저장됩니다.</div>
+  <div class="footer">Lunch Picker · Single HTML · No External API</div>
+</div>
+
+<script>
+const menus=[
+{name:'김치찌개',cat:'한식',price:'low',spicy:'medium',icon:'🍲',desc:'든든하고 실패 확률 낮은 직장인 점심 대표 메뉴'},
+{name:'제육볶음',cat:'한식',price:'low',spicy:'hot',icon:'🥩',desc:'매콤달콤한 양념과 밥의 조합'},
+{name:'비빔밥',cat:'한식',price:'low',spicy:'mild',icon:'🥗',desc:'채소와 고명을 한 번에 즐기는 균형 잡힌 한 끼'},
+{name:'갈비탕',cat:'한식',price:'high',spicy:'mild',icon:'🍖',desc:'따끈한 국물과 부드러운 고기로 든든하게'},
+{name:'짜장면',cat:'중식',price:'low',spicy:'mild',icon:'🍜',desc:'빠르고 익숙한 중식 대표 메뉴'},
+{name:'짬뽕',cat:'중식',price:'mid',spicy:'hot',icon:'🌶️',desc:'얼큰한 국물이 당기는 날 제격'},
+{name:'마파두부덮밥',cat:'중식',price:'mid',spicy:'medium',icon:'🥘',desc:'매콤한 소스와 부드러운 두부의 조합'},
+{name:'돈카츠',cat:'일식',price:'mid',spicy:'mild',icon:'🍱',desc:'바삭한 튀김과 소스가 잘 어울리는 인기 메뉴'},
+{name:'초밥',cat:'일식',price:'high',spicy:'mild',icon:'🍣',desc:'깔끔하고 가볍게 먹고 싶은 날'},
+{name:'우동',cat:'일식',price:'low',spicy:'mild',icon:'🍜',desc:'부드러운 면과 따뜻한 국물로 편안하게'},
+{name:'규동',cat:'일식',price:'mid',spicy:'mild',icon:'🍚',desc:'달큰한 소고기와 밥의 간편한 한 그릇'},
+{name:'파스타',cat:'양식',price:'mid',spicy:'mild',icon:'🍝',desc:'기분 전환이 필요할 때 잘 어울리는 선택'},
+{name:'함박스테이크',cat:'양식',price:'high',spicy:'mild',icon:'🍽️',desc:'고기 메뉴가 당기는 날 든든하게'},
+{name:'샌드위치',cat:'양식',price:'low',spicy:'mild',icon:'🥪',desc:'바쁜 날 빠르고 가볍게'},
+{name:'떡볶이',cat:'분식',price:'low',spicy:'hot',icon:'🌶️',desc:'스트레스 날리는 매콤달콤한 메뉴'},
+{name:'김밥+라면',cat:'분식',price:'low',spicy:'medium',icon:'🍙',desc:'가성비와 만족도를 함께 챙기는 조합'},
+{name:'쌀국수',cat:'아시안',price:'mid',spicy:'mild',icon:'🍜',desc:'향긋하고 깔끔한 국물 메뉴'},
+{name:'팟타이',cat:'아시안',price:'mid',spicy:'medium',icon:'🍝',desc:'새콤달콤 고소한 태국식 볶음면'},
+{name:'카레',cat:'아시안',price:'low',spicy:'medium',icon:'🍛',desc:'향신료 풍미와 밥이 잘 어울리는 든든한 메뉴'}
+];
+const $=s=>document.querySelector(s);
+const state={current:null};
+const labels={price:{low:'1만원 이하',mid:'1~1.5만원',high:'1.5만원 이상'},spicy:{mild:'순한맛',medium:'중간맛',hot:'매운맛'}};
+function filtered(){return menus.filter(m=>(category.value==='all'||m.cat===category.value)&&(price.value==='all'||m.price===price.value)&&(spicy.value==='all'||m.spicy===spicy.value))}
+function pick(){const arr=filtered(); if(!arr.length){alert('조건에 맞는 메뉴가 없습니다. 필터를 조금 넓혀보세요!');return} const m=arr[Math.floor(Math.random()*arr.length)];state.current=m;renderResult(m);saveHistory(m)}
+function renderResult(m){result.classList.add('show');resultIcon.textContent=m.icon;resultName.textContent=m.name;resultDesc.textContent=m.desc;tags.innerHTML=`<span class="tag">${m.cat}</span><span class="tag">${labels.price[m.price]}</span><span class="tag">${labels.spicy[m.spicy]}</span>`;updateFavBtn()}
+function load(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return[]}}
+function save(key,val){localStorage.setItem(key,JSON.stringify(val))}
+function saveHistory(m){let h=load('lunchHistory').filter(x=>x.name!==m.name);h.unshift(m);h=h.slice(0,8);save('lunchHistory',h);renderLists()}
+function toggleFav(){if(!state.current)return;let f=load('lunchFav');const i=f.findIndex(x=>x.name===state.current.name);if(i>=0)f.splice(i,1);else f.unshift(state.current);save('lunchFav',f);updateFavBtn();renderLists()}
+function updateFavBtn(){if(!state.current)return;const yes=load('lunchFav').some(x=>x.name===state.current.name);favBtn.textContent=yes?'♥ 즐겨찾기 해제':'♡ 즐겨찾기'}
+function card(m,withRemove=false){return `<div class="item"><div><div class="item-title">${m.icon} ${m.name}</div><div class="item-small">${m.cat} · ${labels.price[m.price]} · ${labels.spicy[m.spicy]}</div></div>${withRemove?`<button class="ghost" data-remove="${m.name}" style="padding:7px 10px">삭제</button>`:''}</div>`}
+function renderLists(){const f=load('lunchFav'),h=load('lunchHistory');favorites.innerHTML=f.length?f.map(m=>card(m,true)).join(''):'<div class="empty">아직 즐겨찾기가 없습니다.</div>';history.innerHTML=h.length?h.map(m=>card(m)).join(''):'<div class="empty">추천 기록이 없습니다.</div>';document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{let f=load('lunchFav').filter(x=>x.name!==b.dataset.remove);save('lunchFav',f);renderLists();updateFavBtn()})}
+pickBtn.onclick=pick;againBtn.onclick=pick;favBtn.onclick=toggleFav;resetBtn.onclick=()=>{category.value=price.value=spicy.value='all'};renderLists();
+</script>
+</body>
+</html>
